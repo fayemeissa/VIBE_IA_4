@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Todo App – Mini Application Frontend</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <!-- ====== STYLES CSS ====== -->
+    <style>
+      /* Reset simple */
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+          sans-serif;
+        background: linear-gradient(135deg, #0f172a, #1e293b);
+        color: #e5e7eb;
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 16px;
+      }
+
+      .app {
+        background-color: #020617;
+        border-radius: 16px;
+        box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6);
+        padding: 24px 22px 28px;
+        width: 100%;
+        max-width: 480px;
+      }
+
+      .app-header {
+        margin-bottom: 18px;
+      }
+
+      .app-title {
+        font-size: 1.6rem;
+        margin-bottom: 4px;
+      }
+
+      .app-subtitle {
+        font-size: 0.9rem;
+        color: #9ca3af;
+      }
+
+      .todo-input-row {
+        display: flex;
+        margin-top: 16px;
+        gap: 8px;
+      }
+
+      .todo-input {
+        flex: 1;
+        padding: 10px 12px;
+        border-radius: 999px;
+        border: 1px solid #1f2937;
+        background-color: #020617;
+        color: #e5e7eb;
+        font-size: 0.95rem;
+      }
+
+      .todo-input::placeholder {
+        color: #6b7280;
+      }
+
+      .btn-add {
+        border: none;
+        border-radius: 999px;
+        padding: 10px 16px;
+        font-size: 0.9rem;
+        font-weight: 600;
+        cursor: pointer;
+        background-color: #22c55e;
+        color: #022c22;
+        transition: background-color 0.15s ease, transform 0.1s ease,
+          box-shadow 0.15s ease;
+      }
+
+      .btn-add:hover {
+        background-color: #16a34a;
+        transform: translateY(-1px);
+        box-shadow: 0 10px 18px rgba(34, 197, 94, 0.4);
+      }
+
+      .btn-add:active {
+        transform: translateY(0);
+        box-shadow: none;
+      }
+
+      .todo-list {
+        list-style: none;
+        margin-top: 18px;
+      }
+
+      .todo-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 8px 10px;
+        border-radius: 10px;
+        background-color: #020617;
+        border: 1px solid #1f2937;
+        margin-bottom: 8px;
+        gap: 8px;
+      }
+
+      .todo-left {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex: 1;
+      }
+
+      .todo-checkbox {
+        width: 18px;
+        height: 18px;
+        cursor: pointer;
+        accent-color: #22c55e;
+      }
+
+      .todo-text {
+        font-size: 0.95rem;
+        word-break: break-word;
+      }
+
+      .todo-text.completed {
+        text-decoration: line-through;
+        color: #6b7280;
+      }
+
+      .btn-delete {
+        border: none;
+        background: transparent;
+        color: #f97373;
+        cursor: pointer;
+        font-size: 0.9rem;
+        padding: 4px 8px;
+        border-radius: 8px;
+        transition: background-color 0.15s ease;
+      }
+
+      .btn-delete:hover {
+        background-color: rgba(248, 113, 113, 0.1);
+      }
+
+      .app-footer {
+        margin-top: 12px;
+        font-size: 0.8rem;
+        color: #6b7280;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .btn-clear {
+        border: none;
+        background: transparent;
+        color: #f97316;
+        cursor: pointer;
+        font-size: 0.8rem;
+        padding: 2px 4px;
+        border-radius: 6px;
+        transition: background-color 0.15s ease;
+      }
+
+      .btn-clear:hover {
+        background-color: rgba(249, 115, 22, 0.1);
+      }
+    </style>
+  </head>
+
+  <body>
+    <main class="app">
+      <header class="app-header">
+        <h1 class="app-title">Ma Todo App</h1>
+        <p class="app-subtitle">
+          Ajoutez vos tâches, cochez-les quand elles sont terminées, supprimez
+          ce qui n’est plus utile.
+        </p>
+
+        <div class="todo-input-row">
+          <input
+            type="text"
+            id="todoInput"
+            class="todo-input"
+            placeholder="Écrire une nouvelle tâche..."
+          />
+          <button id="addBtn" class="btn-add">Ajouter</button>
+        </div>
+      </header>
+
+      <ul id="todoList" class="todo-list"></ul>
+
+      <footer class="app-footer">
+        <span id="tasksCount">0 tâche</span>
+        <button id="clearBtn" class="btn-clear">Tout effacer</button>
+      </footer>
+    </main>
+
+    <!-- ====== SCRIPT JS ====== -->
+    <script>
+      // On récupère les éléments importants du DOM
+      const todoInput = document.getElementById("todoInput");
+      const addBtn = document.getElementById("addBtn");
+      const todoList = document.getElementById("todoList");
+      const clearBtn = document.getElementById("clearBtn");
+      const tasksCount = document.getElementById("tasksCount");
+
+      // Tableau qui va contenir nos tâches
+      // Chaque tâche sera un objet : { id, text, completed }
+      let todos = [];
+
+      // Met à jour le texte du compteur (ex: "3 tâches")
+      function updateTasksCount() {
+        const n = todos.length;
+        if (n <= 1) {
+          tasksCount.textContent = n + " tâche";
+        } else {
+          tasksCount.textContent = n + " tâches";
+        }
+      }
+
+      // Fonction qui crée un élément <li> pour une tâche donnée
+      function createTodoElement(todo) {
+        // Création de l'élément li
+        const li = document.createElement("li");
+        li.className = "todo-item";
+        li.dataset.id = todo.id;
+
+        // Partie gauche : checkbox + texte
+        const left = document.createElement("div");
+        left.className = "todo-left";
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.className = "todo-checkbox";
+        checkbox.checked = todo.completed;
+
+        const span = document.createElement("span");
+        span.className = "todo-text";
+        span.textContent = todo.text;
+
+        if (todo.completed) {
+          span.classList.add("completed");
+        }
+
+        // Bouton supprimer
+        const deleteBtn = document.createElement("button");
+        deleteBtn.className = "btn-delete";
+        deleteBtn.textContent = "Supprimer";
+
+        // Ajout des éléments à la structure
+        left.appendChild(checkbox);
+        left.appendChild(span);
+
+        li.appendChild(left);
+        li.appendChild(deleteBtn);
+
+        // Gestion des événements :
+
+        // Clic sur la checkbox => on marque la tâche comme terminée ou non
+        checkbox.addEventListener("change", () => {
+          todo.completed = checkbox.checked;
+          if (todo.completed) {
+            span.classList.add("completed");
+          } else {
+            span.classList.remove("completed");
+          }
+        });
+
+        // Clic sur "Supprimer" => on enlève la tâche du tableau et du DOM
+        deleteBtn.addEventListener("click", () => {
+          todos = todos.filter((t) => t.id !== todo.id);
+          li.remove();
+          updateTasksCount();
+        });
+
+        return li;
+      }
+
+      // Fonction qui ajoute une nouvelle tâche à partir du texte de l'input
+      function addTodoFromInput() {
+        const text = todoInput.value.trim();
+
+        // Si l'utilisateur n'a rien écrit, on ne fait rien
+        if (text === "") return;
+
+        // On crée un objet tâche
+        const todo = {
+          id: Date.now(), // identifiant simple basé sur l'heure actuelle
+          text: text,
+          completed: false,
+        };
+
+        // On ajoute au tableau
+        todos.push(todo);
+
+        // On crée l'élément HTML et on l'ajoute à la liste
+        const li = createTodoElement(todo);
+        todoList.appendChild(li);
+
+        // On vide le champ de saisie
+        todoInput.value = "";
+
+        // On met à jour le compteur
+        updateTasksCount();
+      }
+
+      // Clic sur le bouton "Ajouter"
+      addBtn.addEventListener("click", addTodoFromInput);
+
+      // Appui sur la touche "Entrée" dans le champ de texte
+      todoInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          addTodoFromInput();
+        }
+      });
+
+      // Clic sur "Tout effacer" => on supprime toutes les tâches
+      clearBtn.addEventListener("click", () => {
+        todos = [];
+        todoList.innerHTML = "";
+        updateTasksCount();
+      });
+
+      // Initialisation du compteur au chargement
+      updateTasksCount();
+    </script>
+  </body>
+</html>
